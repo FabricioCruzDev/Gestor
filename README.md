@@ -1,23 +1,37 @@
-# Gestor
 
-Aplicação desktop para gestão e acompanhamento
-de investimentos.
+## Backend
 
-## Tecnologias
+API desenvolvida com FastAPI e integrada ao PostgreSQL utilizando SQLAlchemy.
 
-- Java 22
-- JavaFX
+### Tecnologias
 - Python
 - FastAPI
-- SQLite (planejado)
+- SQLAlchemy
+- Psycopg 3
+- PostgreSQL 16
+- python-dotenv
 
-## Estrutura
+### Banco de dados
+As configurações de conexão são carregadas por variáveis de ambiente através do arquivo `.env`.
 
-- backend: API e regras de negócio.
-- frontend: interface desktop.
-- docs: documentação técnica.
-- database: recursos de persistência.
+Exemplo:
 
-## Status
+DATABASE_URL=postgresql+psycopg://dev:SENHA@localhost:5432/data_db
 
-Em desenvolvimento - Sprint 0.
+### Executar a aplicação
+
+Ativar o ambiente virtual:
+
+source .venv/bin/activate
+
+Iniciar a API:
+
+uvicorn app.main:app --reload
+
+### Documentação
+
+http://127.0.0.1:8000/docs
+
+### Saúde da aplicação
+
+http://127.0.0.1:8000/health/db
