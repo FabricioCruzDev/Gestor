@@ -17,7 +17,7 @@ O projeto adota uma arquitetura local-first: a interface desktop JavaFX consome 
 - Verificação assíncrona do endpoint `/health`.
 - Controller separado da inicialização da aplicação.
 - Monitoramento automático da conexão ao iniciar e a cada 30 segundos.
-- Barra inferior de status com indicação visual: verde (conectado), vermelho (indisponível) e amarelo (verificando).
+- Barra inferior de status com indicação visual: verde (conectado), vermelho (indisponível) e preto (verificando).
 - Verificação manual disponível.
 - Encerramento do monitoramento ao fechar a janela.
 
@@ -41,8 +41,9 @@ O projeto adota uma arquitetura local-first: a interface desktop JavaFX consome 
 
 ### Desenvolvimento
 - Git
+- Visual Studio Code - Python
 - Docker para infraestrutura local do PostgreSQL
-- IntelliJ IDEA
+- IntelliJ IDEA - Java
 
 ## Estrutura do repositório
 
