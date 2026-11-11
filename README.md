@@ -1,45 +1,50 @@
 # Gestor — Gestão de Investimentos
 
-Aplicação desktop multiplataforma para acompanhamento e análise de carteiras de investimentos na B3.
+Aplicação desktop multiplataforma, com foco inicial em ações negociadas na B3, para acompanhamento de carteiras, movimentações, cotações, resultados e relatórios.
 
-**Nome de trabalho:** Gestor  
-**Versão:** 0.1 — desenvolvimento inicial  
-**Status:** Sprint 0 — Etapa D (Frontend JavaFX)
+O projeto adota uma arquitetura local-first: a interface desktop JavaFX consome uma API local FastAPI, responsável pelas validações, regras de negócio, cálculos e acesso aos dados.
 
----
+> **Nome de trabalho:** Gestor. A marca ainda não foi validada formalmente.
 
-## 1. Visão do projeto
+## Estado atual
 
-O Gestor é uma aplicação desktop destinada a investidores pessoa física, permitindo cadastrar ativos, acompanhar carteiras, consultar cotações, calcular resultados e gerar relatórios.
+**Sprint 0 — Preparação do ambiente e integração inicial: concluído.**
 
-A arquitetura prevê uma aplicação local-first, com interface desktop em JavaFX e backend Python responsável pelas regras de negócio e processamento dos dados.
+- Backend FastAPI estruturado e executando localmente.
+- Persistência PostgreSQL 16 configurada.
+- Frontend JavaFX executando com Java 22 e Maven.
+- Comunicação HTTP entre JavaFX e FastAPI validada.
+- Verificação assíncrona do endpoint `/health`.
+- Controller separado da inicialização da aplicação.
+- Monitoramento automático da conexão ao iniciar e a cada 30 segundos.
+- Barra inferior de status com indicação visual: verde (conectado), vermelho (indisponível) e amarelo (verificando).
+- Verificação manual disponível.
+- Encerramento do monitoramento ao fechar a janela.
 
-## 2. Tecnologias
+## Tecnologias
 
 ### Backend
-
-- Python 3
+- Python
 - FastAPI
-- SQLAlchemy 2.0
+- Uvicorn
+- SQLAlchemy
 - Psycopg 3
 - PostgreSQL 16
-- python-dotenv
+- `python-dotenv` para configuração por variáveis de ambiente
 
 ### Frontend
-
 - Java 22
 - JavaFX 22.0.2
 - Maven 3.9.12
-- Java HttpClient
-- FXML e CSS — previstos para a evolução das interfaces.
+- Java `HttpClient` para comunicação HTTP
+- `CompletableFuture` para chamadas assíncronas
 
-### Ferramentas
-
+### Desenvolvimento
 - Git
+- Docker para infraestrutura local do PostgreSQL
 - IntelliJ IDEA
-- Docker — ambiente de desenvolvimento.
 
-## 3. Estrutura do projeto
+## Estrutura do repositório
 
 ```text
 Gestor/
@@ -47,8 +52,6 @@ Gestor/
 │   ├── app/
 │   │   ├── api/
 │   │   │   └── routes/
-│   │   │       ├── root.py
-│   │   │       └── health.py
 │   │   ├── core/
 │   │   │   ├── config.py
 │   │   │   └── database.py
@@ -56,50 +59,31 @@ Gestor/
 │   │   ├── schemas/
 │   │   ├── services/
 │   │   └── main.py
-│   └── ...
-│
+│   └── requirements.txt
 ├── frontend/
 │   ├── pom.xml
 │   └── src/
-│       ├── main/
-│       │   ├── java/
-│       │   │   └── br/com/gestor/
-│       │   │       ├── Main.java
-│       │   │       └── service/
-│       │   │           └── ApiClient.java
-│       │   └── resources/
-│       └── test/
-│           └── java/
-│
+│       └── main/
+│           ├── java/br/com/gestor/
+│           │   ├── Main.java
+│           │   ├── controller/
+│           │   │   └── MainController.java
+│           │   └── service/
+│           │       └── ApiClient.java
+│           └── resources/
 ├── database/
 ├── docs/
 ├── .gitignore
 └── README.md
 ```
 
-## 4. Backend — FastAPI
+A estrutura representa a organização prevista/atual de alto nível; diretórios ainda sem implementação funcional serão preenchidos conforme os próximos sprints.
 
-O backend é responsável pela API REST, validações, regras de negócio e acesso à persistência.
-
-### Organização
-
-- `main.py`: inicialização da aplicação e registro dos routers.
-- `api/routes/`: definição dos endpoints.
-- `core/config.py`: configurações gerais.
-- `core/database.py`: engine, sessões e dependência de acesso ao banco.
-- `models/`: modelos de dados.
-- `schemas/`: validação e estrutura dos dados.
-- `services/`: regras de negócio.
-
-### Endpoints disponíveis
-
-| Método | Endpoint | Descrição |
-|---|---|---|
-| GET | `/` | Informações básicas da API |
-| GET | `/health` | Verificação de saúde da aplicação |
-| GET | `/health/db` | Verificação da conexão PostgreSQL |
+## Backend
 
 ### Executar localmente
+
+Na raiz do repositório:
 
 ```bash
 cd backend
@@ -107,134 +91,131 @@ source .venv/bin/activate
 uvicorn app.main:app --reload
 ```
 
-Documentação Swagger:
+A API fica disponível em `http://127.0.0.1:8000`.
 
-http://127.0.0.1:8000/docs
+### Endpoints disponíveis
+
+| Método | Endpoint | Finalidade |
+|---|---|---|
+| GET | `/` | Rota raiz |
+| GET | `/health` | Verificação de saúde da API |
+| GET | `/health/db` | Verificação de conexão com o banco |
+
+Documentação interativa: `http://127.0.0.1:8000/docs`.
+
+O endpoint `/health` retorna, atualmente, o estado da aplicação, seu nome e a versão informada pela API.
 
 ### Banco de dados
 
-A implementação atual utiliza PostgreSQL 16, SQLAlchemy 2.0 e Psycopg 3.
+O ambiente atual utiliza PostgreSQL 16, executado em container Docker durante o desenvolvimento. As credenciais e a URL de conexão são configuradas localmente por variáveis de ambiente; o arquivo `.env` não deve ser versionado.
 
-As credenciais e variáveis de ambiente são carregadas pelo arquivo `.env`, que não deve ser versionado.
+**Decisão técnica registrada:** a proposta inicial v0.1 previa SQLite. Durante a implementação do backend, o projeto passou a utilizar PostgreSQL 16. Essa escolha está adotada no ambiente atual e deverá ser reavaliada/documentada antes de definir a estratégia de persistência distribuída ou de instalação comercial.
 
-## 5. Frontend — JavaFX
+## Frontend
 
-O frontend é responsável pela apresentação e interação com o usuário.
+### Executar localmente
 
-### Organização
-
-- `Main.java`: inicialização da aplicação e interface JavaFX.
-- `service/ApiClient.java`: centralização da comunicação HTTP com o backend.
-
-### Configuração
-
-O projeto utiliza Maven para gerenciamento de dependências e compilação.
-
-Na pasta `frontend`:
-
-Resolver dependências:
+Com o backend em execução, em outro terminal:
 
 ```bash
-mvn dependency:resolve
-```
-
-Compilar:
-
-```bash
+cd frontend
 mvn clean compile
-```
-
-Executar:
-
-```bash
 mvn javafx:run
 ```
 
-### Comunicação com o backend
+### Organização das responsabilidades
 
-A comunicação é realizada por HTTP utilizando a API REST.
+- `Main`: inicialização da aplicação JavaFX e configuração da janela.
+- `controller/MainController`: montagem e controle da interface, eventos e atualização do estado visual.
+- `service/ApiClient`: comunicação HTTP com o backend.
 
-- Backend: FastAPI.
-- Endereço local: `http://127.0.0.1:8000`.
-- Documentação: `http://127.0.0.1:8000/docs`.
-- Cliente HTTP: Java HttpClient.
-- Processamento assíncrono: CompletableFuture.
+A comunicação utiliza o `HttpClient` nativo do Java e `CompletableFuture`. O resultado assíncrono é aplicado à interface por meio de `Platform.runLater`, evitando bloquear a thread gráfica.
 
-O `ApiClient` centraliza as requisições e o tratamento das respostas HTTP.
+### Monitoramento da API
 
-A primeira integração utiliza o endpoint `/health`.
+Ao abrir a tela, o frontend consulta `GET /health`. Uma nova consulta é realizada a cada 30 segundos, e o botão permite solicitar uma verificação manual. A barra inferior apresenta:
+- Verde: backend conectado.
+- Vermelho: backend indisponível.
+- Amarelo: verificação em andamento.
 
-## 6. Arquitetura
+O monitoramento periódico é interrompido quando a janela é fechada.
+
+## Arquitetura de comunicação
 
 ```text
-JavaFX
-   |
-   | HTTP / REST / JSON
-   |
-ApiClient
-   |
-FastAPI
-   |
-SQLAlchemy
-   |
-PostgreSQL
+┌──────────────────────────────┐
+│       Desktop JavaFX         │
+│ Main / MainController        │
+└──────────────┬───────────────┘
+               │ HTTP + JSON
+               ▼
+┌──────────────────────────────┐
+│       ApiClient              │
+│ Java HttpClient              │
+└──────────────┬───────────────┘
+               │
+               ▼
+┌──────────────────────────────┐
+│       FastAPI                │
+│ Rotas / Serviços / Regras    │
+└──────────────┬───────────────┘
+               │ SQLAlchemy
+               ▼
+┌──────────────────────────────┐
+│       PostgreSQL 16          │
+└──────────────────────────────┘
 ```
 
-A arquitetura prevê evolução para MVC/MVVM, mantendo separadas as responsabilidades de apresentação, controle, serviços e persistência.
+**Fronteira arquitetural:** JavaFX é a camada de apresentação. O backend Python deve concentrar as validações definitivas, regras financeiras e cálculos. A interface pode realizar validações auxiliares para melhorar a experiência, mas o backend deve validar novamente.
 
-O backend permanece como responsável pelas regras de negócio e cálculos financeiros.
+## Plano de desenvolvimento
 
-## 7. Controle de versão
+| Sprint | Objetivo | Situação |
+|---|---|---|
+| 0 | Ambiente, repositório, aplicações mínimas e integração inicial | **Concluído** |
+| 1 | Fundação da API, persistência e cadastro/listagem de ativos | Próximo |
+| 2 | Carteiras e experiência de cadastro/gestão de ativos | Planejado |
+| 3 | Cotações e consolidação | Planejado |
+| 4 | Transações, custo médio e proventos | Planejado |
+| 5 | Gráficos, relatórios e exportação | Planejado |
+| 6 | Usuários, autenticação e múltiplas carteiras | Planejado |
+| 7 | Qualidade, segurança e prontidão comercial | Planejado |
+| 8 | Empacotamento multiplataforma | Planejado |
 
-O projeto utiliza um único repositório Git na raiz `Gestor`, contemplando:
+### Critérios de encerramento do Sprint 0
 
-- Backend
-- Frontend
-- Banco de dados
-- Documentação
+- [x] Ambiente e repositório preparados.
+- [x] Backend FastAPI executando localmente.
+- [x] PostgreSQL conectado ao backend.
+- [x] Aplicação JavaFX executando.
+- [x] Comunicação JavaFX–FastAPI validada.
+- [x] Tratamento dos cenários de sucesso e indisponibilidade.
+- [x] Verificação automática e barra de status implementadas e testadas.
+- [x] Documentação técnica atualizada.
 
-As alterações são registradas em commits organizados por funcionalidade e componente.
+## Próximo passo — Sprint 1
 
-## 8. Status do desenvolvimento
+Iniciar a fundação funcional de ativos:
 
-### Sprint 0 — Preparação do ambiente
+1. Definir a entidade `Ativo` e seus atributos.
+2. Definir modelos SQLAlchemy e schemas de entrada/saída.
+3. Criar e validar a persistência no PostgreSQL.
+4. Implementar endpoints para cadastrar e listar ativos.
+5. Documentar e testar os contratos no Swagger.
+6. Consumir os endpoints no JavaFX e apresentar os ativos em uma `TableView`.
 
-- [x] Etapa A — Planejamento e definição do projeto.
-- [x] Etapa B — Preparação do ambiente e banco de dados.
-- [x] Etapa C — Desenvolvimento do backend.
-- [x] Configuração inicial do Maven.
-- [x] Resolução das dependências JavaFX.
-- [x] Criação da aplicação JavaFX mínima.
-- [x] Execução inicial da janela JavaFX.
-- [x] Implementação inicial do cliente HTTP (`ApiClient`).
-- [x] Compilação do frontend com Maven.
-- [ ] Etapa D — Integração e validação do frontend com o backend.
-- [ ] Atualização automática do status de conexão na interface.
-- [ ] Organização da arquitetura MVC/MVVM.
+As regras de modelagem e os contratos da API serão definidos antes de conectar a tela ao cadastro, evitando acoplamento prematuro.
 
-### Próximas etapas
+## Convenções e cuidados
 
-- Sprint 1 — Fundação, API e persistência.
-- Sprint 2 — Carteiras e cadastro de ativos.
-- Sprint 3 — Cotações e consolidação.
-- Sprint 4 — Transações, custo médio e proventos.
-- Sprint 5 — Gráficos, relatórios e exportação.
-- Sprint 6 — Usuários, autenticação e múltiplas carteiras.
-- Sprint 7 — Qualidade, segurança e prontidão comercial.
-- Sprint 8 — Empacotamento multiplataforma.
+- Não versionar `.env`, credenciais ou dados locais.
+- Manter regras financeiras no backend.
+- Usar `Decimal` para valores monetários e definir explicitamente precisão e arredondamento.
+- Preservar o histórico de movimentações e a rastreabilidade dos cálculos.
+- Registrar mudanças relevantes de arquitetura na proposta do projeto.
+- Ao final de cada sprint, atualizar README, proposta, pendências e próximos passos.
+- Usar commits objetivos, preferencialmente no padrão Conventional Commits.
 
----
+## Escopo e ressalvas
 
-## 9. Documentação de referência
-
-A proposta original do projeto está documentada em:
-
-**Proposta de Projeto — Software Desktop Multiplataforma, versão 0.1.**
-
-Esse documento estabelece a visão do produto, arquitetura, decisões técnicas, modelo conceitual, escopo e planejamento dos sprints.
-
-O README deve refletir a implementação atual, enquanto a proposta funciona como referência para decisões e evolução do produto.
-
----
-
-**Documento vivo:** atualizar este README ao final de cada etapa ou quando houver mudanças relevantes na arquitetura, tecnologias, estrutura ou decisões do projeto.
+A primeira versão é destinada ao acompanhamento e à organização de investimentos. Não executa ordens, não custodia recursos e não oferece recomendação personalizada. Cobertura de dados de mercado, licenças, custos e regras tributárias deverão ser validados antes de qualquer divulgação comercial.
