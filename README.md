@@ -10,6 +10,8 @@ O projeto adota uma arquitetura local-first: a interface desktop JavaFX consome 
 
 **Sprint 0 — Preparação do ambiente e integração inicial: concluído.**
 
+**Sprint 1 — Fundação da API, persistência e cadastro/listagem de ativos: em andamento.**
+
 - Backend FastAPI estruturado e executando localmente.
 - Persistência PostgreSQL 16 configurada.
 - Frontend JavaFX executando com Java 22 e Maven.
@@ -20,6 +22,11 @@ O projeto adota uma arquitetura local-first: a interface desktop JavaFX consome 
 - Barra inferior de status com indicação visual: verde (conectado), vermelho (indisponível) e preto (verificando).
 - Verificação manual disponível.
 - Encerramento do monitoramento ao fechar a janela.
+- Modelo de ativos implementado com suporte a ações, FIIs, ETFs e criptoativos.
+- Cadastro e listagem de ativos integrados entre JavaFX e FastAPI.
+- Tipos de ativos centralizados em Enum no backend e disponibilizados por `GET /assets/types`.
+- ComboBox de tipos no JavaFX carregado dinamicamente pela API.
+- Migração Alembic `0621c7140fe4` aplicada para permitir `CRYPTO` na constraint `ck_assets_asset_type` do PostgreSQL.
 
 ## Tecnologias
 
@@ -101,10 +108,17 @@ A API fica disponível em `http://127.0.0.1:8000`.
 | GET | `/` | Rota raiz |
 | GET | `/health` | Verificação de saúde da API |
 | GET | `/health/db` | Verificação de conexão com o banco |
+| GET | `/assets/` | Listagem de ativos |
+| POST | `/assets/` | Cadastro de ativo |
+| GET | `/assets/types` | Consulta dos tipos de ativos suportados |
 
 Documentação interativa: `http://127.0.0.1:8000/docs`.
 
 O endpoint `/health` retorna, atualmente, o estado da aplicação, seu nome e a versão informada pela API.
+
+Os tipos de ativos são definidos centralmente em `app/models/enums.py`, por meio do Enum `AssetType`. Os valores atualmente suportados são `ACAO`, `FII`, `ETF` e `CRYPTO` (criptoativos). O endpoint `GET /assets/types` fornece essa lista ao frontend, evitando manter opções fixas no JavaFX.
+
+A tabela `assets` possui a constraint `ck_assets_asset_type`, atualizada por migração Alembic para aceitar os quatro valores. A revisão `0621c7140fe4` (`add_crypto_asset_type`) sucede `3e0e1938940c`.
 
 ### Banco de dados
 
@@ -174,7 +188,7 @@ O monitoramento periódico é interrompido quando a janela é fechada.
 | Sprint | Objetivo | Situação |
 |---|---|---|
 | 0 | Ambiente, repositório, aplicações mínimas e integração inicial | **Concluído** |
-| 1 | Fundação da API, persistência e cadastro/listagem de ativos | Próximo |
+| 1 | Fundação da API, persistência e cadastro/listagem de ativos | **Em andamento** |
 | 2 | Carteiras e experiência de cadastro/gestão de ativos | Planejado |
 | 3 | Cotações e consolidação | Planejado |
 | 4 | Transações, custo médio e proventos | Planejado |
@@ -194,18 +208,16 @@ O monitoramento periódico é interrompido quando a janela é fechada.
 - [x] Verificação automática e barra de status implementadas e testadas.
 - [x] Documentação técnica atualizada.
 
-## Próximo passo — Sprint 1
+## Próximos passos — Sprint 1
 
-Iniciar a fundação funcional de ativos:
+A fundação inicial de ativos já está implementada e testada: modelo SQLAlchemy, schemas Pydantic, serviços, endpoints de cadastro/listagem, consumo pelo JavaFX e apresentação em `TableView`. O cadastro também consulta dinamicamente os tipos de ativos pela API.
 
-1. Definir a entidade `Ativo` e seus atributos.
-2. Definir modelos SQLAlchemy e schemas de entrada/saída.
-3. Criar e validar a persistência no PostgreSQL.
-4. Implementar endpoints para cadastrar e listar ativos.
-5. Documentar e testar os contratos no Swagger.
-6. Consumir os endpoints no JavaFX e apresentar os ativos em uma `TableView`.
+Próximas atividades do sprint:
 
-As regras de modelagem e os contratos da API serão definidos antes de conectar a tela ao cadastro, evitando acoplamento prematuro.
+1. Continuar a evolução dos fluxos de gestão de ativos, conforme o escopo definido para o sprint.
+2. Ampliar testes automatizados e de integração dos contratos e regras.
+3. Revisar a documentação técnica e manter as migrações do banco versionadas.
+4. Registrar pendências e critérios de aceite antes de encerrar formalmente o Sprint 1.
 
 ## Convenções e cuidados
 
@@ -215,6 +227,7 @@ As regras de modelagem e os contratos da API serão definidos antes de conectar 
 - Preservar o histórico de movimentações e a rastreabilidade dos cálculos.
 - Registrar mudanças relevantes de arquitetura na proposta do projeto.
 - Ao final de cada sprint, atualizar README, proposta, pendências e próximos passos.
+- Alterações estruturais no PostgreSQL devem ser versionadas com Alembic; não atualizar constraints apenas no modelo SQLAlchemy.
 - Usar commits objetivos, preferencialmente no padrão Conventional Commits.
 
 ## Escopo e ressalvas
