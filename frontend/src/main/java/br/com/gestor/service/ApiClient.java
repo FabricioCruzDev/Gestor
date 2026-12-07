@@ -31,6 +31,8 @@ public class ApiClient {
         this.objectMapper = new ObjectMapper();
     }
 
+
+//    Health
     public CompletableFuture<String> healthCheck() {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(BASE_URL + "/health"))
@@ -56,6 +58,8 @@ public class ApiClient {
         });
     }
 
+
+//    Get
     public CompletableFuture<List<Asset>> getAssets() {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(BASE_URL + "/assets/"))
@@ -88,6 +92,8 @@ public class ApiClient {
         });
     }
 
+
+//    Create
     public CompletableFuture<String> createAsset(
                 String ticker, String name, String assetType, String sector) {
         try {
@@ -129,6 +135,8 @@ public class ApiClient {
         }
     }
 
+
+//    Get Types
     public CompletableFuture<List<String>> getAssetTypes() {
 
         HttpRequest request = HttpRequest.newBuilder()
@@ -166,4 +174,74 @@ public class ApiClient {
         });
     }
 
+
+//    Update
+    public CompletableFuture<String> updateAsset(
+            int assetId,
+            String name,
+            String assetType,
+            String sector
+    ) {
+
+        try {
+            Map<String, String> assetData = new HashMap<>();
+
+            assetData.put("name", name);
+            assetData.put("asset_type", assetType);
+            assetData.put("sector", sector);
+
+            String json = objectMapper.writeValueAsString(assetData);
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(   URI.create(BASE_URL + "/assets/" + assetId))
+                    .timeout(Duration.ofSeconds(10))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .method("PATCH", HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+
+            return httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+                    .thenApply( response -> {
+                if (response.statusCode() < 200 || response.statusCode() >= 300) {
+
+                    throw new CompletionException(
+                            new RuntimeException(
+                                    "Erro HTTP " + response.statusCode() + ": " + response.body()
+                            )
+                    );
+                }
+
+                return response.body();
+            });
+        } catch (Exception e) {
+            return CompletableFuture.failedFuture(e);
+        }
+    }
+
+
+//    Delete
+    public CompletableFuture<Void> deleteAsset(int assetId) {
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri( URI.create(BASE_URL + "/assets/" + assetId))
+                .timeout(Duration.ofSeconds(10))
+                .header("Accept", "application/json")
+                .DELETE()
+                .build();
+
+        return httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+                .thenApply(response -> {
+                    if (response.statusCode() < 200 || response.statusCode() >= 300) {
+
+                        throw new CompletionException(
+                                new RuntimeException(
+                                        "Erro HTTP " + response.statusCode() + ": " + response.body()
+
+                                )
+                        );
+                    }
+
+                    return null;
+                });
+    }
 }

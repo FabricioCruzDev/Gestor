@@ -10,10 +10,7 @@ import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.Label;
-import javafx.scene.control.Button;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
+import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -30,6 +27,8 @@ import java.util.List;
 
 public class MainController {
 
+
+//      Declaração
         private final ApiClient apiClient;
 
         private final Label connectionStatus;
@@ -39,6 +38,8 @@ public class MainController {
         private final Button btnCheckConnection;
         private final Button btnRefreshAssets;
         private final Button btnNewAsset;
+        private final Button btnEditAsset;
+        private final Button btnDeleteAsset;
 
         private final TableView<Asset> assetsTable;
         private final ObservableList<Asset> assetsData;
@@ -55,6 +56,8 @@ public class MainController {
             this.btnCheckConnection = new Button("Verificar conexão");
             this.btnRefreshAssets = new Button("Atualizar ativos");
             this.btnNewAsset = new Button("Novo ativo");
+            this.btnEditAsset = new Button("Editar");
+            this.btnDeleteAsset = new Button("Excluir");
 
             this.assetsTable = new TableView<>();
             this.assetsData = FXCollections.observableArrayList();
@@ -64,13 +67,18 @@ public class MainController {
             eventsConfig();
         }
 
+
+//      Atribuição
         private void eventsConfig() {
 
             btnCheckConnection.setOnAction(event -> checkConnection());
             btnRefreshAssets.setOnAction(event -> loadAssets());
             btnNewAsset.setOnAction(event -> openAssetForm());
+            btnEditAsset.setOnAction(event -> openEditAssetForm());
+            btnDeleteAsset.setOnAction(event -> deleteSelectedAsset());
         }
 
+//      Configuração
         private void configureAssetsTable() {
             TableColumn<Asset, Integer> idColumn = new TableColumn<>("ID");
             idColumn.setCellValueFactory( new PropertyValueFactory<>("id"));
@@ -90,6 +98,16 @@ public class MainController {
             TableColumn<Asset, Boolean> isActiveColumn = new TableColumn<>("Ativo");
             isActiveColumn.setCellValueFactory( new PropertyValueFactory<>("active"));
 
+            assetsTable.getSelectionModel()
+                    .selectedItemProperty()
+                    .addListener((observable, oldValue, newValue) -> {
+                        btnEditAsset.setDisable(newValue == null);
+                        btnDeleteAsset.setDisable(newValue == null);
+                    });
+
+            btnEditAsset.setDisable(true);
+            btnDeleteAsset.setDisable(true);
+
             assetsTable.getColumns().addAll(
                     idColumn,
                     tickerColumn,
@@ -107,8 +125,14 @@ public class MainController {
             assetsTable.setPlaceholder(
                     new Label("Nenhum ativo encontrado.")
             );
+
+            assetsTable.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2) openEditAssetForm();
+            });
         }
 
+
+//      Load
         private void loadAssets() {
             if (loadingAssets) {
                 return;
@@ -138,6 +162,71 @@ public class MainController {
                 });
             });
         }
+
+
+//  Montagem Layout
+    public BorderPane createScene() {
+
+        Label title = new Label("Gestão de ativos");
+        title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
+
+        HBox toolbar = new HBox(
+                10,
+                btnNewAsset,
+                btnEditAsset,
+                btnDeleteAsset,
+                btnRefreshAssets
+        );
+
+        toolbar.setAlignment(Pos.CENTER_LEFT);
+
+        VBox content = new VBox(
+                15,
+                title,
+                toolbar,
+                assetsTable,
+                assetsStatus
+        );
+
+        content.setPadding(new Insets(20));
+        content.setFillWidth(true);
+
+        VBox.setVgrow(assetsTable, Priority.ALWAYS);
+
+        HBox statusBar = new HBox(
+                8,
+                statusIndicator,
+                connectionStatus,
+                btnCheckConnection
+        );
+
+        statusBar.setAlignment(Pos.CENTER_LEFT);
+        statusBar.setPadding(new Insets(8, 15, 8, 15));
+        statusBar.setStyle("-fx-background-color: #eeeeee;");
+
+        BorderPane root = new BorderPane();
+
+        root.setCenter(content);
+        root.setBottom(statusBar);
+
+        checkConnection();
+        loadAssets();
+
+        connectionMonitoring = new Timeline(
+                new KeyFrame(
+                        Duration.seconds(30),
+                        event -> checkConnection()
+                )
+        );
+
+        connectionMonitoring.setCycleCount(Animation.INDEFINITE);
+        connectionMonitoring.play();
+
+        return root;
+    }
+
+
+//      Métodos
 
         private void checkConnection() {
             if (checkingConnection) {
@@ -183,64 +272,6 @@ public class MainController {
             );
         }
 
-        public BorderPane createScene() {
-
-            Label title = new Label("Gestão de ativos");
-            title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
-
-            HBox toolbar = new HBox(
-                    10,
-                    btnNewAsset,
-                    btnRefreshAssets
-            );
-
-            toolbar.setAlignment(Pos.CENTER_LEFT);
-
-            VBox content = new VBox(
-                    15,
-                    title,
-                    toolbar,
-                    assetsTable,
-                    assetsStatus
-            );
-
-            content.setPadding(new Insets(20));
-            content.setFillWidth(true);
-
-            VBox.setVgrow(assetsTable, Priority.ALWAYS);
-
-            HBox statusBar = new HBox(
-                    8,
-                    statusIndicator,
-                    connectionStatus,
-                    btnCheckConnection
-            );
-
-            statusBar.setAlignment(Pos.CENTER_LEFT);
-            statusBar.setPadding(new Insets(8, 15, 8, 15));
-            statusBar.setStyle("-fx-background-color: #eeeeee;");
-
-            BorderPane root = new BorderPane();
-
-            root.setCenter(content);
-            root.setBottom(statusBar);
-
-            checkConnection();
-            loadAssets();
-
-            connectionMonitoring = new Timeline(
-                    new KeyFrame(
-                            Duration.seconds(30),
-                            event -> checkConnection()
-                    )
-            );
-
-            connectionMonitoring.setCycleCount(Animation.INDEFINITE);
-            connectionMonitoring.play();
-
-            return root;
-        }
-
         public void stopConnectionMonitoring(){
             if (connectionMonitoring != null) {
                 connectionMonitoring.stop();
@@ -252,5 +283,87 @@ public class MainController {
 
             Window owner = assetsTable.getScene().getWindow();
             form.show(owner);
+        }
+
+        private void openEditAssetForm() {
+            Asset selectedAsset = assetsTable
+                    .getSelectionModel()
+                    .getSelectedItem();
+
+            if (selectedAsset == null) {
+                return;
+            }
+
+            AssetForm form = new AssetForm(
+                    apiClient,
+                    this::loadAssets,
+                    selectedAsset
+            );
+
+            Window owner = assetsTable.getScene().getWindow();
+            form.show(owner);
+        }
+
+        private void showMessage(
+                Alert.AlertType type,
+                String title,
+                String message) {
+
+            Alert alert = new Alert(type);
+            alert.setTitle(title);
+            alert.setHeaderText(null);
+            alert.setContentText(message);
+            alert.showAndWait();
+        }
+        
+        private void deleteSelectedAsset() {
+            Asset selectedAsset = assetsTable
+                    .getSelectionModel()
+                    .getSelectedItem();
+
+            if (selectedAsset == null) {
+                return;
+            }
+
+            Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+
+            confirmation.setTitle("Confirmar exclusão");
+            confirmation.setHeaderText("Desativar ativo");
+            confirmation.setContentText(
+                    "Deseja realmente retirar o ativo "
+                    + selectedAsset.getTicker()
+                    + " da carteira?"
+            );
+
+            confirmation.showAndWait().ifPresent(response -> {
+                if (response == ButtonType.OK) {
+
+                    btnDeleteAsset.setDisable(true);
+                    btnEditAsset.setDisable(true);
+
+                    apiClient.deleteAsset(selectedAsset.getId())
+                            .whenComplete((result, error) -> {
+                                Platform.runLater( () -> {
+
+                                    if (error != null) {
+                                        showMessage(
+                                                Alert.AlertType.ERROR,
+                                                "Erro ao excluir",
+                                                error.getMessage()
+                                        );
+                                    } else {
+                                        showMessage(
+                                                Alert.AlertType.INFORMATION,
+                                                "Sucesso",
+                                                "Ativo retirado da carteira. "
+                                                    + "Histórico preservado"
+                                        );
+
+                                        loadAssets();
+                                    }
+                                });
+                            });
+                }
+            });
         }
 }

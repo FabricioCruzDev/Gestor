@@ -1,5 +1,6 @@
 package br.com.gestor.view;
 
+import br.com.gestor.model.Asset;
 import br.com.gestor.service.ApiClient;
 
 import javafx.application.Platform;
@@ -10,6 +11,8 @@ import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
+
+import java.util.concurrent.CompletableFuture;
 
 public class AssetForm {
     private final ApiClient apiClient;
@@ -23,14 +26,27 @@ public class AssetForm {
     private final Button btnSave = new Button("Salvar");
     private final Button btnCancel = new Button("Cancelar");
 
+    private final Asset assetToEdit;
+
     public AssetForm(ApiClient apiClient, Runnable onSuccess) {
-        this.apiClient = apiClient;
-        this.onSuccess = onSuccess;
+        this(apiClient, onSuccess, null);
     }
 
+    public AssetForm(
+            ApiClient apiClient,
+            Runnable onSuccess,
+            Asset assetToEdit) {
+        this.apiClient = apiClient;
+        this.onSuccess = onSuccess;
+        this.assetToEdit = assetToEdit;
+        }
+
     public void show(Window owner) {
+
         Stage stage = new Stage();
-        stage.setTitle("Cadastro de ativo");
+
+        stage.setTitle(assetToEdit == null ? "Cadastro de ativo" : "Editar ativo");
+
         stage.initOwner(owner);
         stage.initModality(Modality.WINDOW_MODAL);
 
@@ -40,6 +56,14 @@ public class AssetForm {
         assetTypeCombo.setMaxWidth(Double.MAX_VALUE);
         assetTypeCombo.setEditable(false);
         sectorField.setPromptText("Ex.: Energia");
+
+        if (assetToEdit != null) {
+            tickerField.setText(assetToEdit.getTicker());
+            tickerField.setDisable(true);
+
+            nameField.setText(assetToEdit.getName());
+            sectorField.setText(assetToEdit.getSector() == null ? "" : assetToEdit.getSector());
+        }
 
         GridPane grid = new GridPane();
         grid.setPadding(new Insets(20));
@@ -91,6 +115,7 @@ public class AssetForm {
                     );
                 } else {
                     assetTypeCombo.getItems().setAll(types);
+                    if (assetToEdit != null) assetTypeCombo.setValue(assetToEdit.getAssetType());
                     assetTypeCombo.setDisable(false);
                     btnSave.setDisable(false);
                 }
@@ -121,12 +146,26 @@ public class AssetForm {
         btnSave.setDisable(true);
         btnCancel.setDisable(true);
 
-        apiClient.createAsset(
-                ticker,
-                name,
-                assetType,
-                sector
-        ).whenComplete((response, error) -> {
+        CompletableFuture<String> operation;
+
+        if (assetToEdit == null) {
+            operation = apiClient.createAsset(
+                    ticker,
+                    name,
+                    assetType,
+                    sector
+            );
+        } else {
+            operation = apiClient.updateAsset(
+                    assetToEdit.getId(),
+                    name,
+                    assetType,
+                    sector
+            );
+        }
+
+
+        operation.whenComplete((response, error) -> {
             Platform.runLater(() -> {
                 btnSave.setDisable(false);
                 btnCancel.setDisable(false);
@@ -134,14 +173,14 @@ public class AssetForm {
                 if (error != null) {
                     showAlert(
                             Alert.AlertType.ERROR,
-                            "Erro no cadastro",
+                            assetToEdit == null ? "Erro no cadastro" : "Erro na atualização",
                             error.getMessage()
                     );
                 } else {
                     showAlert(
                             Alert.AlertType.INFORMATION,
-                            "Cadastro realizado",
-                            "Ativo cadastrado com sucesso."
+                            "Sucesso",
+                            assetToEdit == null ? "Ativo cadastrado com sucesso." : "Ativo atualizado com sucesso."
                     );
 
                     stage.close();

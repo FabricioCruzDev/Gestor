@@ -7,6 +7,8 @@ from app.models.enums import AssetType
 from app.schemas.asset import AssetCreate, AssetUpdate
 from app.core.exceptions import AssetAlreadyExistsError, AssetNotFoundError
 
+
+# Create
 def create_asset(db: Session, asset_data: AssetCreate) -> Asset:
     existing_asset = db.scalar(
         select(Asset).where(
@@ -44,13 +46,19 @@ def create_asset(db: Session, asset_data: AssetCreate) -> Asset:
 
         raise
 
+
+#  Get
 def get_assets(db: Session) -> list[Asset]:
     return list(
         db.scalars(
-            select(Asset).order_by(Asset.ticker)
+            select(Asset)
+            .where(Asset.is_active.is_(True))
+            .order_by(Asset.ticker)
         ).all()
     )
 
+
+# Get by ID
 def get_asset(db: Session, asset_id: int) -> Asset:
     asset = db.get(Asset, asset_id)
 
@@ -61,7 +69,9 @@ def get_asset(db: Session, asset_id: int) -> Asset:
 
     return asset
 
-def update_asset(db: Session, asset_id, asset_data: AssetUpdate) -> Asset:
+
+#  Update
+def update_asset(db: Session, asset_id: int, asset_data: AssetUpdate) -> Asset:
     asset = get_asset(db, asset_id)
 
     update_data = asset_data.model_dump(
@@ -97,3 +107,16 @@ def update_asset(db: Session, asset_id, asset_data: AssetUpdate) -> Asset:
         raise AssetAlreadyExistsError(
             "Não foi possível atualizar: conflito com um ativo existente."
         ) from exc
+
+
+# Delete
+def delete_asset(db: Session, asset_id: int) -> None:
+    asset = get_asset(db, asset_id)
+
+    asset.is_active = False
+
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
